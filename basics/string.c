@@ -21,9 +21,40 @@
   tolower(c)  uppercase -> lowercase
 */
 
-void countVowelConsonant(char* s) {}
-void makeUpperCase(char *s) {}
-void makeLowerCase(char *s) {}
+/*
+s = "AbDeFgghj"
+makeUpperCase(s) -> "ABDEFGGHJ"
+makeLowerCase(s) -> "abdefgghj"
+countVowelConsonant(s) -> vowel: 2, consonant: 7
+*/
+
+int isvowel(char c) {
+  if(c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u') return 1;
+  else return 0;
+}
+
+void countVowelConsonant(char* s) {
+  int len = strlen(s);
+
+  int vowelCount = 0, consonantCount = 0;
+  for(int i = 0; i < len; i++) {
+    if(isvowel(tolower(s[i]))) vowelCount++;
+    else consonantCount++;
+  }
+  printf("total vowel: %d, total consonant: %d\n", vowelCount, consonantCount);
+}
+void makeUpperCase(char *s) {
+  int len = strlen(s);
+  for(int i = 0; i < len; i++) {
+    s[i] = toupper(s[i]);
+  }
+}
+void makeLowerCase(char *s) {
+  int len = strlen(s);
+  for(int i = 0; i < len; i++) {
+    s[i] = tolower(s[i]);
+  }
+}
 
 // calculates the length of the string
 int stringLength(char *s) {

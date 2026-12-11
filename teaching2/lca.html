@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  .pt-container { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #1e1e2e; color: #cdd6f4; padding: 20px; border-radius: 12px; max-width: 850px; margin: 10px auto; }
+  .pt-title { font-size: 1.2rem; font-weight: bold; margin-bottom: 15px; color: #89b4fa; text-align: center; }
+  .pt-controls { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; justify-content: center; }
+  .pt-btn { background: #313244; color: #cdd6f4; border: 1px solid #45475a; padding: 8px 14px; border-radius: 6px; cursor: pointer; transition: all 0.2s; font-size: 0.9rem; }
+  .pt-btn:hover { background: #45475a; border-color: #89b4fa; }
+  .pt-btn.active { background: #89b4fa; color: #11111b; font-weight: bold; }
+  .pt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+  @media (max-width: 650px) { .pt-grid { grid-template-columns: 1fr; } }
+  .pt-card { background: #181825; border: 1px solid #313244; border-radius: 8px; padding: 12px; }
+  .pt-card-title { font-size: 0.95rem; font-weight: bold; color: #f5e0dc; margin-bottom: 10px; border-bottom: 1px solid #313244; padding-bottom: 5px; }
+  .pt-pyramid { display: flex; flex-direction: column; align-items: center; gap: 6px; overflow-x: auto; padding: 10px 0; }
+  .pt-layer { display: flex; gap: 6px; }
+  .pt-node { width: 32px; height: 32px; border-radius: 6px; background: #313244; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.85rem; border: 1px solid #45475a; transition: all 0.2s; }
+  .pt-node.s0 { background: #45475a; color: #a6adc8; }
+  .pt-node.highlight { background: #f38ba8; color: #11111b; border-color: #f38ba8; box-shadow: 0 0 8px rgba(243,139,168,0.5); }
+  .pt-node.active-f { background: #a6e3a1; color: #11111b; font-weight: bold; }
+  .pt-node.span-l { background: #89dceb; color: #11111b; }
+  .pt-node.span-r { background: #f9e2af; color: #11111b; }
+  .pt-info { font-size: 0.85rem; line-height: 1.5; color: #bac2de; }
+  .pt-badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 0.8rem; margin-right: 4px; }
+</style>
+</head>
+<body>
+
+<div class="pt-container">
+  <div class="pt-title">Pascal's Tree Sequence & Traversal Explorer</div>
+  
+  <div class="pt-controls">
+    <button class="pt-btn active" onclick="loadCase(0)">Sample 1 (n=3)</button>
+    <button class="pt-btn" onclick="loadCase(1)">Sample 2 (n=5)</button>
+    <button class="pt-btn" onclick="loadCase(2)">Sample 3 (n=6)</button>
+  </div>
+
+  <div class="pt-grid">
+    <div class="pt-card">
+      <div class="pt-card-title">Sequence Cascade (S₀ to Sₙ₋₁)</div>
+      <div class="pt-pyramid" id="pyramid"></div>
+    </div>
+    
+    <div class="pt-card">
+      <div class="pt-card-title">Node Trajectory & Monotonic Range</div>
+      <div id="inspector" class="pt-info">
+        Select a node in <b>S₁</b> to inspect its depth, left/right span (lₖ, rₖ), and trapezoidal layer contribution.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const testCases = [
+  {
+    n: 3,
+    p: [3, 2, 1],
+    layers: [
+      [3, 2, 1],
+      [3, 1],
+      [1]
+    ],
+    f: [3, 1],
+    depths: [1, 0],
+    l: [0, 1],
+    r: [0, 0]
+  },
+  {
+    n: 5,
+    p: [5, 4, 2, 1, 3],
+    layers: [
+      [5, 4, 2, 1, 3],
+      [2, 2, 1, 1],
+      [2, 1, 1],
+      [1, 1],
+      [1]
+    ],
+    f: [2, 2, 1, 1],
+    depths: [1, 1, 0, 0],
+    l: [0, 1, 2, 3],
+    r: [1, 0, 1, 0]
+  },
+  {
+    n: 6,
+    p: [1, 2, 6, 3, 5, 4],
+    layers: [
+      [1, 2, 6, 3, 5, 4],
+      [1, 2, 1, 3, 1],
+      [1, 1, 1, 1],
+      [1, 1, 1],
+      [1, 1],
+      [1]
+    ],
+    f: [1, 2, 1, 3, 1],
+    depths: [0, 2, 0, 1, 0],
+    l: [0, 0, 2, 0, 4],
+    r: [0, 0, 1, 0, 0]
+  }
+];
+
+let currentCase = 0;
+let selectedF = -1;
+
+function loadCase(idx) {
+  currentCase = idx;
+  selectedF = -1;
+  document.querySelectorAll('.pt-controls .pt-btn').forEach((btn, i) => {
+    btn.classList.toggle('active', i === idx);
+  });
+  renderPyramid();
+  renderInspector();
+}
+
+function renderPyramid() {
+  const tc = testCases[currentCase];
+  const container = document.getElementById('pyramid');
+  container.innerHTML = '';
+
+  tc.layers.forEach((layer, layerIdx) => {
+    const layerEl = document.createElement('div');
+    layerEl.className = 'pt-layer';
+    
+    layer.forEach((val, nodeIdx) => {
+      const nodeEl = document.createElement('div');
+      nodeEl.className = 'pt-node';
+      if (layerIdx === 0) nodeEl.classList.add('s0');
+      
+      if (selectedF !== -1 && layerIdx === 1 && nodeIdx === selectedF) {
+        nodeEl.classList.add('active-f');
+      }
+      
+      nodeEl.textContent = val;
+      
+      if (layerIdx === 1) {
+        nodeEl.style.cursor = 'pointer';
+        nodeEl.onclick = () => selectF(nodeIdx);
+      }
+      
+      layerEl.appendChild(nodeEl);
+    });
+    
+    container.appendChild(layerEl);
+  });
+}
+
+function selectF(idx) {
+  selectedF = idx;
+  renderPyramid();
+  renderInspector();
+}
+
+function renderInspector() {
+  const tc = testCases[currentCase];
+  const insp = document.getElementById('inspector');
+  
+  if (selectedF === -1) {
+    const sums = tc.layers.map(l => l.reduce((a,b)=>a+b, 0)).join(', ');
+    insp.innerHTML = `
+      <p><b>Sequence Sums:</b> [${sums}]</p>
+      <p style="color: #a6adc8;">Click any node in sequence <b>S₁</b> (row 2) above to highlight its dominance boundaries and observe its trapezoidal impact across layers.</p>
+    `;
+    return;
+  }
+  
+  const val = tc.f[selectedF];
+  const d = tc.depths[selectedF];
+  const l = tc.l[selectedF];
+  const r = tc.r[selectedF];
+  const L = l + 1;
+  const R = r + 1;
+  const totalLayers = L + R - 1;
+  const maxVal = Math.min(L, R);
+  
+  insp.innerHTML = `
+    <p><span class="pt-badge" style="background:#a6e3a1; color:#11111b">Node f<sub>${selectedF+1}</sub></span> <b>Value:</b> ${val} | <b>Depth:</b> ${d}</p>
+    <p><b>Left Deeper Count (l<sub>k</sub>):</b> ${l}</p>
+    <p><b>Right Non-Shallower Count (r<sub>k</sub>):</b> ${r}</p>
+    <p><b>Survives for:</b> ${totalLayers} sequence layer(s) (S₁ to S<sub>${totalLayers}</sub>)</p>
+    <p><b>Peak Multiplicity:</b> ${maxVal} at layer ${Math.min(L, R)}</p>
+    <hr style="border: 0; border-top: 1px solid #313244; margin: 10px 0;">
+    <p style="font-size:0.8rem; color:#89b4fa;"><b>Difference Array Impact:</b></p>
+    <ul style="padding-left:18px; margin: 4px 0; font-size:0.8rem;">
+      <li>+${val} at Layer 1</li>
+      <li>-${val} at Layer ${Math.min(L, R) + 1}</li>
+      <li>-${val} at Layer ${Math.max(L, R) + 1}</li>
+      <li>+${val} at Layer ${L + R + 1}</li>
+    </ul>
+  `;
+}
+
+loadCase(0);
+</script>
+
+</body>
+</html>
