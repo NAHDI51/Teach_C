@@ -31,7 +31,7 @@ int main() {
   // fgetc, fputc // gets a single char/ puts a single char
   // fgets, fputs // gets a single string/ puts a single string
 
-  // ch = fgetc(fp);
+  ch = fgetc(fp);
   while(ch != EOF) {
     fputc(ch, stdout); // standard input
     ch = fgetc(fp);

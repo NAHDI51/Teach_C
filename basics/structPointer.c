@@ -104,9 +104,9 @@ int main() {
   // int codeSuhayel;
 
   // STRUCT ARRAY
-  Course students[10];  // 10 jon student
+  Course* students = (Course*) malloc(10 * sizeof(Course));  // 10 jon student
   for(int i = 0; i < 10; i++) {
-    students[i] = takeCourseInput(i, &students[i]);
+    takeCourseInput(i, &students[i]);
   }
 
   for(int i = 0; i < 10; i++) {
